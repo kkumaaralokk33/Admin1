@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>श्याम भक्ति रसिक - Admin Panel</title>
+    <link rel="stylesheet" href="index.css">
+    <meta name="theme-color" content="#6a1b9a">
+    <meta name="description" content="Real-time admin panel for Shyam Bhakti Rasik app with live data integration">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.20.0"
+  }
+}
+</script>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <p>श्याम भक्ति रसिक लोड हो रहा है...</p>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen" style="display: none;">
+        <div class="login-container">
+            <div class="logo">
+                <h1>🙏</h1>
+                <h2>श्याम भक्ति रसिक</h2>
+                <p>Admin Panel - Real API Integration</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="username" class="form-label">Admin Username</label>
+                    <input type="text" id="username" class="form-control" placeholder="Enter admin username" required="">
+                </div>
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="Enter password" required="">
+                </div>
+                <button type="submit" class="btn btn--primary btn--full-width">
+                    <span>Login to Admin Panel</span>
+                </button>
+                <div class="api-status">
+                    <p>✅ Connected to Real APIs</p>
+                    <small>Custom Post API &amp; Game Handler API</small>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="main-app hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" aria-label="Toggle menu">☰</button>
+                    <h3 id="pageTitle">Dashboard</h3>
+                </div>
+                <div class="header-right">
+                    <div class="api-indicator">
+                        <span class="api-status-dot" title="APIs Connection Status"></span>
+                        <span class="api-label">Live</span>
+                    </div>
+                    <button id="notificationBtn" class="notification-btn" aria-label="Notifications">🔔</button>
+                    <button id="logoutBtn" class="logout-btn" aria-label="Logout">👤</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Side Navigation -->
+        <nav id="sideNav" class="side-nav hidden">
+            <div class="nav-header">
+                <h3>Admin Menu</h3>
+                <button id="closeNav" class="close-nav" aria-label="Close menu">×</button>
+            </div>
+            <ul class="nav-list">
+                <li><a href="#" data-section="settings">⚙️ System Settings</a></li>
+                <li><a href="#" data-section="profile">👤 Admin Profile</a></li>
+                <li><a href="#" data-section="help">❓ Help &amp; Support</a></li>
+                <li><a href="#">🔄 Sync Status</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <div class="dashboard-header">
+                    <h2>Live Dashboard</h2>
+                    <div class="refresh-indicator">
+                        <button class="btn btn--secondary btn--sm">🔄 Refresh Live Data</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-content">
+                            <h4 id="totalUsers">Loading...</h4>
+                            <p>Total Users</p>
+                            <small>From shyam-bhakti-users table</small>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-content">
+                            <h4 id="totalPosts">Loading...</h4>
+                            <p>Content Posts</p>
+                            <small>From shyam-bhakti-posts table</small>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💬</div>
+                        <div class="stat-content">
+                            <h4 id="communityPosts">Loading...</h4>
+                            <p>Community Posts</p>
+                            <small>From community-posts table</small>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-content">
+                            <h4 id="totalShyamDhan">Loading...</h4>
+                            <p>Total Shyam Dhan</p>
+                            <small>From gamedata table</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-section">
+                    <h4>Real-time Engagement Analytics</h4>
+                    <div class="chart-container" style="position: relative; height: 300px;">
+                        <canvas id="engagementChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <h4>Quick Actions</h4>
+                    <div class="action-buttons">
+                        <button class="action-btn" data-action="create-post">📝 Create Post</button>
+                        <button class="action-btn" data-action="manage-users">👥 Manage Users</button>
+                        <button class="action-btn" data-action="view-analytics">📊 Analytics</button>
+                        <button class="action-btn" data-action="community">💬 Community</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Content Creator Section -->
+            <section id="creator" class="section">
+                <div class="section-header">
+                    <h3>Content Creator</h3>
+                    <div class="api-info">
+                        <span class="status-badge success">Using Custom Post API</span>
+                    </div>
+                </div>
+                <form id="createPostForm" class="create-post-form">
+                    <div class="form-group">
+                        <label class="form-label">Content Type</label>
+                        <select id="contentType" class="form-control">
+                            <option value="bhajan">भजन (Bhajan)</option>
+                            <option value="katha">कथा (Katha)</option>
+                            <option value="video">वीडियो (Video)</option>
+                            <option value="story">कहानी (Story)</option>
+                            <option value="event">इवेंट (Event)</option>
+                            <option value="news">समाचार (News)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Title</label>
+                        <input type="text" id="postTitle" class="form-control" placeholder="Enter content title" required="">
+                    </div>
+                    <div class="form-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-8);">
+                            <label class="form-label" style="margin-bottom: 0;">Content</label>
+                            <button type="button" id="generateWithAi" class="btn btn--secondary btn--sm">✨ AI से जेनरेट करें</button>
+                        </div>
+                        <textarea id="postContent" class="form-control" rows="6" placeholder="Write your content here..." required=""></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Media Upload (S3 Integration)</label>
+                        <div class="media-upload">
+                            <input type="file" id="mediaFile" accept="image/*,video/*,audio/*">
+                            <div class="upload-area">
+                                <p>📁 Upload to S3: shyam-bhakti-autoapp-01</p>
+                                <small>Real S3 bucket integration with presigned URLs</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Multi-platform Distribution</label>
+                        <div class="platform-checkboxes">
+                            <label><input type="checkbox" value="telegram" checked=""> Telegram</label>
+                            <label><input type="checkbox" value="facebook"> Facebook</label>
+                            <label><input type="checkbox" value="instagram"> Instagram</label>
+                            <label><input type="checkbox" value="youtube"> YouTube</label>
+                            <label><input type="checkbox" value="whatsapp"> WhatsApp</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn--primary btn--full-width">
+                        🚀 Publish to Real Platforms
+                    </button>
+                </form>
+            </section>
+
+            <!-- Database Manager Section -->
+            <section id="database" class="section">
+                <div class="section-header">
+                    <h3>Database Manager</h3>
+                    <div class="api-info">
+                        <span class="status-badge success">Live DynamoDB Tables</span>
+                    </div>
+                </div>
+
+                <div class="table-selector-container">
+                    <label class="form-label">Select DynamoDB Table</label>
+                    <select id="tableSelect" class="table-selector form-control">
+                        <option value="">Choose a table...</option>
+                        <option value="users">👥 shyam-bhakti-users</option>
+                        <option value="posts">📝 shyam-bhakti-posts</option>
+                        <option value="communityPosts">💬 shyam-bhakti-community-posts</option>
+                        <option value="gamedata">🎮 shyam-bhakti-gamedata</option>
+                        <option value="events">📅 shyam-bhakti-events</option>
+                        <option value="products">🛒 shyam-bhakti-products</option>
+                        <option value="categories">📂 shyam-bhakti-categories</option>
+                        <option value="config">⚙️ shyam-bhakti-config</option>
+                    </select>
+                </div>
+
+                <div class="table-actions">
+                    <button id="refreshTable" class="btn btn--secondary">🔄 Refresh Data</button>
+                    <button id="addRecord" class="btn btn--primary">➕ Add Record</button>
+                    <input type="text" id="searchTable" class="form-control search-input" placeholder="Search real data...">
+                </div>
+
+                <div id="tableContainer" class="table-container">
+                    <div class="empty-state">
+                        <h4>Select a DynamoDB table to view live data</h4>
+                        <p>All operations will be performed on real database tables using Game Handler API</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Community Management Section -->
+            <section id="community" class="section">
+                <div class="section-header">
+                    <h3>Community Management</h3>
+                    <div class="api-info">
+                        <span class="status-badge success">Real Community Data</span>
+                    </div>
+                </div>
+                
+                <div class="community-stats">
+                    <div class="stat-card">
+                        <h4 id="activeCommunityUsers">Loading...</h4>
+                        <p>Active Users</p>
+                        <small>Real user count</small>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="todayPosts">Loading...</h4>
+                        <p>Today's Posts</p>
+                        <small>Live community activity</small>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="totalEngagement">Loading...</h4>
+                        <p>Total Engagement</p>
+                        <small>Likes, comments, shares</small>
+                    </div>
+                </div>
+
+                <div class="community-actions">
+                    <button id="moderatePosts" class="btn btn--secondary">🛡️ Moderate Posts</button>
+                    <button id="rewardUsers" class="btn btn--primary">🎁 Distribute Shyam Dhan</button>
+                </div>
+
+                <div class="community-feed-header">
+                    <h4>Live Community Feed</h4>
+                    <button class="btn btn--secondary btn--sm">🔄 Refresh</button>
+                </div>
+
+                <div id="communityFeed" class="community-feed">
+                    <div class="loading-placeholder">
+                        <p>Loading real community posts...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Analytics Section -->
+            <section id="analytics" class="section">
+                <div class="section-header">
+                    <h3>Analytics Dashboard</h3>
+                    <div class="api-info">
+                        <span class="status-badge success">Real Analytics Data</span>
+                    </div>
+                </div>
+
+                <div class="analytics-controls">
+                    <div class="control-group">
+                        <label class="form-label">Time Range</label>
+                        <select id="dateRange" class="form-control">
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="90">Last 3 Months</option>
+                            <option value="365">Last Year</option>
+                        </select>
+                    </div>
+                    <button id="exportData" class="btn btn--secondary">📊 Export Real Data</button>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h5>User Growth (Real Data)</h5>
+                        <div class="chart-container" style="position: relative; height: 250px;">
+                            <canvas id="userGrowthChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h5>Revenue Distribution</h5>
+                        <div class="chart-container" style="position: relative; height: 250px;">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analytics-summary">
+                    <h4>System Health</h4>
+                    <div class="health-indicators">
+                        <div class="health-item">
+                            <span class="indicator success"></span>
+                            <span>Custom Post API</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="indicator success"></span>
+                            <span>Game Handler API</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="indicator success"></span>
+                            <span>S3 Storage</span>
+                        </div>
+                        <div class="health-item">
+                            <span class="indicator success"></span>
+                            <span>DynamoDB Tables</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-section="dashboard">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Dashboard</span>
+            </button>
+            <button class="nav-btn" data-section="creator">
+                <span class="nav-icon">✏️</span>
+                <span class="nav-label">Creator</span>
+            </button>
+            <button class="nav-btn" data-section="database">
+                <span class="nav-icon">🗄️</span>
+                <span class="nav-label">Database</span>
+            </button>
+            <button class="nav-btn" data-section="community">
+                <span class="nav-icon">👥</span>
+                <span class="nav-label">Community</span>
+            </button>
+            <button class="nav-btn" data-section="analytics">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">Analytics</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Modals -->
+    <div id="recordModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 id="modalTitle">Add New Record</h4>
+                <button class="close-modal" aria-label="Close modal">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="recordForm">
+                    <div id="formFields"></div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn--secondary" id="cancelModal">Cancel</button>
+                        <button type="submit" class="btn btn--primary">Save to Database</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+    <script type="module" src="index.tsx"></script>
+</body>
+</html>
